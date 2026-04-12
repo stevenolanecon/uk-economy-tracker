@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UK Economic Data Tracker — Build Proposal</title>
+<style>
+  :root {
+    --navy: #1a2744;
+    --blue: #2563eb;
+    --light-blue: #eff6ff;
+    --green: #15803d;
+    --amber: #b45309;
+    --red: #b91c1c;
+    --grey-50: #f8fafc;
+    --grey-100: #f1f5f9;
+    --grey-200: #e2e8f0;
+    --grey-600: #475569;
+    --grey-900: #0f172a;
+    --font: 'Georgia', serif;
+    --mono: 'Courier New', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--grey-900);
+    background: #fff;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 48px 32px;
+  }
+
+  /* Header */
+  header {
+    border-top: 5px solid var(--navy);
+    padding-top: 28px;
+    margin-bottom: 40px;
+  }
+
+  header h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--navy);
+    line-height: 1.2;
+    margin-bottom: 10px;
+  }
+
+  .meta {
+    font-size: 0.85rem;
+    color: var(--grey-600);
+    font-family: var(--mono);
+    display: flex;
+    gap: 24px;
+  }
+
+  .status-badge {
+    display: inline-block;
+    background: var(--light-blue);
+    color: var(--blue);
+    border: 1px solid #bfdbfe;
+    border-radius: 4px;
+    padding: 1px 8px;
+    font-size: 0.78rem;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    vertical-align: middle;
+  }
+
+  /* Sections */
+  h2 {
+    font-size: 1.3rem;
+    color: var(--navy);
+    margin: 48px 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--grey-200);
+  }
+
+  h3 {
+    font-size: 1.05rem;
+    color: var(--navy);
+    margin: 28px 0 10px;
+  }
+
+  p { margin-bottom: 12px; }
+
+  ul, ol {
+    margin: 8px 0 16px 1.4em;
+  }
+
+  li { margin-bottom: 4px; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; margin: 16px 0 24px; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+
+  thead tr {
+    background: var(--navy);
+    color: #fff;
+  }
+
+  thead th {
+    padding: 10px 12px;
+    text-align: left;
+    font-weight: 600;
+    font-family: sans-serif;
+    font-size: 0.82rem;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  tbody tr:nth-child(odd) { background: var(--grey-50); }
+  tbody tr:nth-child(even) { background: #fff; }
+
+  tbody td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--grey-200);
+    vertical-align: top;
+  }
+
+  code {
+    background: var(--grey-100);
+    border: 1px solid var(--grey-200);
+    border-radius: 3px;
+    padding: 1px 5px;
+    font-family: var(--mono);
+    font-size: 0.82em;
+    color: #1e3a5f;
+  }
+
+  /* Code blocks */
+  pre {
+    background: var(--grey-900);
+    color: #e2e8f0;
+    border-radius: 6px;
+    padding: 18px 20px;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    line-height: 1.6;
+    overflow-x: auto;
+    margin: 12px 0 20px;
+  }
+
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    color: inherit;
+    font-size: inherit;
+  }
+
+  /* Phase boxes */
+  .phases {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 20px 0;
+  }
+
+  .phase-card {
+    border: 1px solid var(--grey-200);
+    border-radius: 8px;
+    padding: 18px 20px;
+  }
+
+  .phase-card h4 {
+    font-size: 0.9rem;
+    font-family: sans-serif;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .phase-num {
+    background: var(--navy);
+    color: #fff;
+    border-radius: 50%;
+    width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .phase-card ul {
+    font-size: 0.85rem;
+    color: var(--grey-600);
+    margin-left: 1.2em;
+  }
+
+  /* Architecture flow */
+  .pipeline {
+    background: var(--grey-50);
+    border: 1px solid var(--grey-200);
+    border-radius: 8px;
+    padding: 20px 24px;
+    font-family: var(--mono);
+    font-size: 0.88rem;
+    margin: 12px 0 20px;
+    text-align: center;
+    color: var(--navy);
+    letter-spacing: 0.02em;
+  }
+
+  .pipeline .arrow { color: var(--blue); font-weight: 700; }
+
+  /* Risk table colours */
+  .risk-high { color: var(--red); font-weight: 600; }
+  .risk-med  { color: var(--amber); font-weight: 600; }
+
+  /* Callout */
+  .callout {
+    background: var(--light-blue);
+    border-left: 4px solid var(--blue);
+    border-radius: 0 6px 6px 0;
+    padding: 14px 18px;
+    margin: 20px 0;
+    font-size: 0.92rem;
+  }
+
+  /* Footer */
+  footer {
+    margin-top: 64px;
+    padding-top: 20px;
+    border-top: 1px solid var(--grey-200);
+    font-size: 0.8rem;
+    color: var(--grey-600);
+    font-family: sans-serif;
+  }
+
+  @media (max-width: 640px) {
+    body { padding: 24px 16px; }
+    .phases { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>UK Economic Data Tracker<br>Build Proposal</h1>
+  <div class="meta">
+    <span>Prepared: 2026-03-22</span>
+    <span><span class="status-badge">Planning</span></span>
+  </div>
+</header>
+
+<!-- 1. Objectives -->
+<h2>1. Objectives</h2>
+<p>A single, continuously updated system that:</p>
+<ol>
+  <li>Automatically ingests UK economic data releases and major surveys on publication</li>
+  <li>Stores everything in a harmonised, revision-aware database</li>
+  <li>Serves a live dashboard with charts, release calendars, and summary tables</li>
+  <li>Produces automated written commentary on new releases</li>
+</ol>
+
+<!-- 2. Data Coverage -->
+<h2>2. Data Coverage</h2>
+
+<h3>2.1 Official Statistics — ONS</h3>
+<p>All accessible via the <strong>ONS Beta API</strong> (REST/JSON, no key required).</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Indicator</th><th>Cadence</th><th>ONS dataset ID</th></tr></thead>
+  <tbody>
+    <tr><td>GDP (monthly estimate)</td><td>Monthly, ~6 wks lag</td><td><code>MGS / ABMI</code></td></tr>
+    <tr><td>GDP (quarterly, 3 estimates)</td><td>Quarterly</td><td><code>ABMI</code></td></tr>
+    <tr><td>CPI / CPIH inflation</td><td>Monthly</td><td><code>MM23</code></td></tr>
+    <tr><td>RPI</td><td>Monthly</td><td><code>MM23</code></td></tr>
+    <tr><td>LFS — unemployment rate</td><td>Monthly (rolling 3m)</td><td><code>LMS</code></td></tr>
+    <tr><td>Average Weekly Earnings</td><td>Monthly</td><td><code>EARN01</code></td></tr>
+    <tr><td>Retail Sales Index</td><td>Monthly</td><td><code>DRSI</code></td></tr>
+    <tr><td>Industrial Production &amp; Manufacturing</td><td>Monthly</td><td><code>CGCE</code></td></tr>
+    <tr><td>UK Trade in Goods &amp; Services</td><td>Monthly</td><td><code>OT</code></td></tr>
+    <tr><td>Public Sector Net Borrowing</td><td>Monthly</td><td><code>PSF</code></td></tr>
+    <tr><td>UK House Price Index</td><td>Monthly, ~3 wks lag</td><td><code>HPSSA</code></td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>ONS also publishes a <strong>release calendar via API</strong> — this is the backbone of the scheduling system.</p>
+
+<h3>2.2 Bank of England</h3>
+<p>Accessible via the <strong>BoE Interactive Database API</strong> (IADB, REST/JSON).</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Indicator</th><th>Series code(s)</th></tr></thead>
+  <tbody>
+    <tr><td>Bank Rate (official)</td><td><code>IUDBEDR</code></td></tr>
+    <tr><td>Effective mortgage rates</td><td><code>IUMBV34, IUMBV42</code></td></tr>
+    <tr><td>Money supply (M4)</td><td><code>LPMAUZI</code></td></tr>
+    <tr><td>Mortgage approvals (net)</td><td><code>LPMBI2Q</code></td></tr>
+    <tr><td>Consumer credit</td><td><code>LPMBI54</code></td></tr>
+    <tr><td>Sterling exchange rate index</td><td><code>XUDLBK67</code></td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>MPC decisions and minutes are published as PDFs — these can be scraped for the rate decision and forward guidance text.</p>
+
+<h3>2.3 Business &amp; Consumer Surveys</h3>
+<p>The most operationally complex sources — most lack formal APIs.</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Survey</th><th>Publisher</th><th>Cadence</th><th>Collection method</th></tr></thead>
+  <tbody>
+    <tr><td>Manufacturing PMI (flash + final)</td><td>S&amp;P Global / CIPS</td><td>Monthly</td><td>Press release scrape</td></tr>
+    <tr><td>Services PMI (flash + final)</td><td>S&amp;P Global / CIPS</td><td>Monthly</td><td>Press release scrape</td></tr>
+    <tr><td>Construction PMI</td><td>S&amp;P Global / CIPS</td><td>Monthly</td><td>Press release scrape</td></tr>
+    <tr><td>GfK Consumer Confidence</td><td>GfK / ONS</td><td>Monthly</td><td>ONS API (<code>GFKCC</code>) or GfK press release</td></tr>
+    <tr><td>CBI Industrial Trends Survey</td><td>CBI</td><td>Quarterly</td><td>CBI press release / Excel download</td></tr>
+    <tr><td>CBI Distributive Trades</td><td>CBI</td><td>Monthly</td><td>CBI press release</td></tr>
+    <tr><td>RICS Residential Market Survey</td><td>RICS</td><td>Monthly</td><td>RICS website / downloadable</td></tr>
+    <tr><td>BRC Retail Sales Monitor</td><td>BRC</td><td>Monthly</td><td>BRC press release</td></tr>
+    <tr><td>Lloyds Business Barometer</td><td>Lloyds</td><td>Monthly</td><td>Press release</td></tr>
+    <tr><td>Deloitte CFO Survey</td><td>Deloitte</td><td>Quarterly</td><td>PDF press release</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>2.4 House Prices (Private Sector)</h3>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Index</th><th>Publisher</th><th>Cadence</th><th>Method</th></tr></thead>
+  <tbody>
+    <tr><td>Nationwide HPI</td><td>Nationwide</td><td>Monthly</td><td>Press release / direct download</td></tr>
+    <tr><td>Halifax HPI</td><td>Halifax / Lloyds</td><td>Monthly</td><td>Press release</td></tr>
+    <tr><td>Rightmove HPI</td><td>Rightmove</td><td>Monthly</td><td>Press release</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>2.5 Fiscal &amp; Structural</h3>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Source</th><th>Content</th><th>Cadence</th><th>Method</th></tr></thead>
+  <tbody>
+    <tr><td>OBR Economic &amp; Fiscal Outlook</td><td>Forecasts, fiscal aggregates</td><td>Bi-annual</td><td>PDF + downloadable Excel workbook</td></tr>
+    <tr><td>OBR Public Finances Databank</td><td>Historical fiscal series</td><td>Quarterly update</td><td>Direct Excel download</td></tr>
+    <tr><td>HMRC Statistics</td><td>Tax receipts by type</td><td>Monthly</td><td>HMRC website / CSV</td></tr>
+  </tbody>
+</table>
+</div>
+
+<!-- 3. Database -->
+<h2>3. Database Design</h2>
+
+<h3>3.1 Technology</h3>
+<p><strong>SQLite</strong> for the initial build (single-file, zero infrastructure, easily portable). Migrate to <strong>PostgreSQL</strong> if multi-user access or cloud hosting becomes necessary.</p>
+
+<h3>3.2 Schema</h3>
+<pre><code>sources          — one row per data provider (ONS, BoE, GfK, …)
+series           — one row per indicator/series (metadata: units, SA flag, source)
+releases         — one row per publication event (date, revised, URL)
+observations     — time series values with vintage tracking
+                   (value, date, vintage_date, release_id)
+release_calendar — forward-looking schedule from ONS calendar + manual entries
+revisions        — log of detected value changes across vintages</code></pre>
+
+<h3>3.3 Vintage tracking</h3>
+<p>The <code>vintage_date</code> column on observations lets you reconstruct what was known <em>at any point in time</em>. This is critical for understanding real-time data — for example, initial and revised estimates of GDP can differ substantially, and many forecasting and policy analyses depend on knowing the real-time vintage.</p>
+
+<h3>3.4 Harmonisation rules</h3>
+<ul>
+  <li>All dates stored as <code>YYYY-MM-DD</code> (first day of reference period)</li>
+  <li>Frequency codes: <code>M</code> (monthly), <code>Q</code> (quarterly), <code>A</code> (annual)</li>
+  <li>Units explicit in series metadata (£bn, index, %, pp)</li>
+  <li>Seasonal adjustment flag on every series (<code>SA</code>, <code>NSA</code>, <code>WDA</code>)</li>
+  <li>All values stored as floats; percentage points and index levels not mixed</li>
+</ul>
+
+<!-- 4. Collection -->
+<h2>4. Automated Collection Architecture</h2>
+
+<h3>4.1 Scheduling</h3>
+<p><strong>GitHub Actions</strong> (free tier, no server required) with two trigger types:</p>
+<ol>
+  <li><strong>Cron schedule</strong> — runs daily at 07:00 UK time; checks the release calendar and fetches any indicator due that day</li>
+  <li><strong>Manual dispatch</strong> — for ad-hoc pulls or backfilling historical data</li>
+</ol>
+
+<h3>4.2 Collection pipeline</h3>
+
+<div class="pipeline">
+  Scheduler <span class="arrow">→</span> Fetcher <span class="arrow">→</span> Parser <span class="arrow">→</span> Validator <span class="arrow">→</span> Writer <span class="arrow">→</span> Notifier
+</div>
+
+<ul>
+  <li><strong>Fetcher</strong> — source-specific module (ONS API client, BoE API client, web scraper, Excel downloader)</li>
+  <li><strong>Parser</strong> — normalises response into <code>(series_id, date, value, vintage_date)</code> tuples</li>
+  <li><strong>Validator</strong> — range checks, missing-value detection, comparison to previous vintage</li>
+  <li><strong>Writer</strong> — upserts into SQLite; flags revisions where the value has changed for an existing <code>(series_id, date)</code></li>
+  <li><strong>Notifier</strong> — posts a digest or writes a changelog entry</li>
+</ul>
+
+<h3>4.3 Collection methods by source type</h3>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Method</th><th>Sources</th><th>Tools</th></tr></thead>
+  <tbody>
+    <tr><td>REST API (JSON)</td><td>ONS, BoE</td><td><code>requests</code> + <code>pandas</code></td></tr>
+    <tr><td>Excel / CSV direct download</td><td>OBR databank, HMRC, RICS, CBI</td><td><code>requests</code> + <code>openpyxl</code> / <code>pandas</code></td></tr>
+    <tr><td>HTML scraping</td><td>Nationwide, Halifax, BRC</td><td><code>BeautifulSoup</code> / <code>lxml</code></td></tr>
+    <tr><td>PDF text extraction</td><td>MPC minutes, Deloitte CFO</td><td><code>pdfplumber</code></td></tr>
+    <tr><td>Press release scraping</td><td>PMIs, GfK</td><td><code>BeautifulSoup</code> + regex</td></tr>
+  </tbody>
+</table>
+</div>
+
+<!-- 5. Dashboard -->
+<h2>5. Dashboard</h2>
+
+<h3>5.1 Technology</h3>
+<p><strong>Streamlit</strong> for the initial build — fastest to get running, easy to deploy locally or on Streamlit Cloud. Upgrade path to <strong>Dash / Plotly</strong> if more interactivity is needed.</p>
+
+<h3>5.2 Pages</h3>
+
+<p><strong>Overview / Scorecard</strong></p>
+<ul>
+  <li>Grid of headline indicators: latest value, previous value, change, direction arrow</li>
+  <li>Traffic-light RAG status (above/below recent trend)</li>
+  <li>"Last updated" timestamp per series</li>
+</ul>
+
+<p><strong>Release Calendar</strong></p>
+<ul>
+  <li>Monthly calendar view of upcoming releases</li>
+  <li>Highlights what has been released today / this week</li>
+  <li>Links to source publication</li>
+</ul>
+
+<p><strong>Individual Indicators</strong></p>
+<ul>
+  <li>Time series chart with customisable date range</li>
+  <li>Ability to overlay multiple series (e.g. CPI + AWE for real wage picture)</li>
+  <li>Revision band showing range of historical vintages</li>
+  <li>Auto-generated release commentary (from §6)</li>
+</ul>
+
+<p><strong>Surveys Dashboard</strong></p>
+<ul>
+  <li>PMI composite chart with manufacturing/services split</li>
+  <li>Consumer and business confidence indices on one panel</li>
+  <li>Long-run average line and recession shading for context</li>
+</ul>
+
+<p><strong>Nowcast Panel</strong> <em>(later phase)</em></p>
+<ul>
+  <li>GDP nowcast built from monthly indicators (retail sales, IP, services output)</li>
+</ul>
+
+<!-- 6. Analysis -->
+<h2>6. Automated Analysis</h2>
+
+<h3>6.1 Release commentary</h3>
+<p>On ingestion of a new release, a Python script:</p>
+<ol>
+  <li>Pulls the new value, previous value, consensus forecast (where available), and historical context from the database</li>
+  <li>Calls the <strong>Claude API</strong> (<code>claude-opus-4-6</code>) with a structured prompt</li>
+  <li>Writes a 150–250 word commentary to a <code>commentaries</code> table, rendered on the dashboard</li>
+</ol>
+
+<div class="callout">
+  <strong>Consensus forecasts:</strong> Reuters/Bloomberg poll medians are paywalled, but HM Treasury publishes the <em>Forecasts for the UK Economy</em> (independent forecasters panel) monthly as a free downloadable Excel — this is the primary consensus benchmark.
+</div>
+
+<h3>6.2 Weekly digest</h3>
+<p>Every Monday morning: an automated summary of the previous week's releases, any significant surprises vs consensus, and a look-ahead to the coming week. Exported as an HTML file or email-ready report.</p>
+
+<h3>6.3 Contextual alerts</h3>
+<p>When a new release arrives, the system automatically:</p>
+<ul>
+  <li>Flags if the print is more than 1.5 standard deviations from a rolling 24-month mean</li>
+  <li>Notes whether it conflicts with or confirms recent survey evidence</li>
+  <li>Detects and logs any revisions to prior periods</li>
+</ul>
+
+<!-- 7. Stack -->
+<h2>7. Technology Stack</h2>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Layer</th><th>Tool</th><th>Rationale</th></tr></thead>
+  <tbody>
+    <tr><td>Language</td><td>Python 3.12</td><td>Ecosystem coverage for all data tasks</td></tr>
+    <tr><td>Data collection</td><td><code>requests</code>, <code>BeautifulSoup</code>, <code>pdfplumber</code>, <code>openpyxl</code></td><td>Each handles a different source type</td></tr>
+    <tr><td>Data processing</td><td><code>pandas</code>, <code>numpy</code></td><td>Standard harmonisation and calculation</td></tr>
+    <tr><td>Database</td><td>SQLite → PostgreSQL</td><td>Zero-infrastructure start</td></tr>
+    <tr><td>ORM / queries</td><td><code>sqlalchemy</code> + raw SQL</td><td>Flexible</td></tr>
+    <tr><td>Scheduling</td><td>GitHub Actions cron</td><td>No server needed, free tier sufficient</td></tr>
+    <tr><td>Dashboard</td><td>Streamlit</td><td>Fast build, easy deployment</td></tr>
+    <tr><td>Charts</td><td>Plotly</td><td>Interactive, publication quality</td></tr>
+    <tr><td>Analysis / commentary</td><td>Claude API (<code>claude-opus-4-6</code>)</td><td>Automated natural language commentary</td></tr>
+    <tr><td>Environment</td><td><code>uv</code> + <code>pyproject.toml</code></td><td>Reproducible dependencies</td></tr>
+    <tr><td>Version control</td><td>Git + GitHub</td><td>CI/CD, Actions runner</td></tr>
+  </tbody>
+</table>
+</div>
+
+<!-- 8. Phases -->
+<h2>8. Phased Build Plan</h2>
+
+<div class="phases">
+  <div class="phase-card">
+    <h4><span class="phase-num">1</span> Core pipeline (ONS + BoE)</h4>
+    <ul>
+      <li>ONS API client — ~12 key series</li>
+      <li>BoE IADB client — Bank Rate + money/credit</li>
+      <li>SQLite schema with vintage tracking</li>
+      <li>Daily GitHub Actions runner</li>
+      <li>Basic Streamlit dashboard: scorecard + time series</li>
+    </ul>
+  </div>
+  <div class="phase-card">
+    <h4><span class="phase-num">2</span> Surveys &amp; private sources</h4>
+    <ul>
+      <li>PMI scrapers (S&amp;P Global press releases)</li>
+      <li>GfK, Nationwide, Halifax, RICS scrapers</li>
+      <li>OBR databank + HMRC CSV downloaders</li>
+      <li>Release calendar integration</li>
+      <li>Dashboard: surveys page + calendar page</li>
+    </ul>
+  </div>
+  <div class="phase-card">
+    <h4><span class="phase-num">3</span> Automated analysis</h4>
+    <ul>
+      <li>Claude API commentary on each release</li>
+      <li>HMT consensus forecast ingestion</li>
+      <li>Weekly digest generator</li>
+      <li>Revision detection alerts</li>
+    </ul>
+  </div>
+  <div class="phase-card">
+    <h4><span class="phase-num">4</span> Advanced</h4>
+    <ul>
+      <li>Real GDP nowcast model</li>
+      <li>Cross-indicator correlation alerts</li>
+      <li>Excel / PDF export on demand</li>
+      <li>Possible public deployment</li>
+    </ul>
+  </div>
+</div>
+
+<!-- 9. Risks -->
+<h2>9. Key Risks &amp; Mitigations</h2>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Risk</th><th>Mitigation</th></tr></thead>
+  <tbody>
+    <tr><td>ONS / BoE API changes breaking collection</td><td>Pin to versioned endpoints; add schema validation on response; alert on failure</td></tr>
+    <tr><td>Press release format changes (PMI, GfK)</td><td>Alert on parse failure; fallback to manual entry for that month</td></tr>
+    <tr><td>Data access restrictions</td><td>All sources used here are free and publicly accessible; no paywalls involved</td></tr>
+    <tr><td>Revision detection false positives</td><td>Validate against source-flagged revision notices before logging</td></tr>
+    <tr><td>GitHub Actions free-tier limits</td><td>Pipeline is lightweight; well within 2,000 mins/month free allowance</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="callout" style="margin-top: 40px;">
+  <strong>Next step:</strong> Confirm scope of Phase 1 and begin building the ONS API client and database schema.
+</div>
+
+<footer>
+  UK Economic Data Tracker — Build Proposal &bull; Prepared 2026-03-22
+</footer>
+
+</body>
+</html>
