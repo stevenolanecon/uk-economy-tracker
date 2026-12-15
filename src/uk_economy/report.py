@@ -95,6 +95,8 @@ def _load_obs(con: sqlite3.Connection, series_db_id: int) -> pd.DataFrame:
 
 
 def _load_all_latest(con: sqlite3.Connection, meta: dict) -> list[dict]:
+    from . import health
+    fetch_health = health.load()
     rows = []
     for code, m in meta.items():
         obs = _load_obs(con, m["id"])
@@ -119,6 +121,9 @@ def _load_all_latest(con: sqlite3.Connection, meta: dict) -> list[dict]:
             "value":            latest["value"],
             "change":           latest["value"] - prev["value"],
             "next_release_date": m.get("next_release_date") or "",
+            "stale":            health.is_stale(latest["date"].date(), m.get("frequency") or ""),
+            "failing":          health.is_failing(fetch_health.get(code)),
+            "health":           fetch_health.get(code) or {},
         })
     return rows
 
@@ -492,14 +497,47 @@ def _scorecard_card(row: dict) -> str:
     next_rel = _next_release_str(row.get("next_release_date", ""))
     next_label = "Next MPC" if row["code"] == "boe_bank_rate" else "Next"
     next_html = f'<div class="card-next">{next_label}: {next_rel}</div>' if next_rel else ""
+    status_html = ""
+    if row.get("failing"):
+        h = row.get("health", {})
+        since = (h.get("failing_since") or "")[:10]
+        last_ok = (h.get("last_success") or "")[:10] or "unknown"
+        err = (h.get("last_error") or "").replace('"', "'")[:160]
+        tip = f"Update has failed {h.get('consecutive_failures', '?')} runs in a row"
+        tip += f" (since {since})" if since else ""
+        tip += f". Last successful update: {last_ok}. Error: {err}"
+        status_html += f'<span class="status status-failing" title="{tip}">Update failing</span>'
+    if row.get("stale"):
+        status_html += ('<span class="status status-stale" title="The latest figure is older '
+                        'than normal for how often this series is published">Out of date</span>')
+    if status_html:
+        status_html = f'<div class="card-status">{status_html}</div>'
+    card_cls = "card card-stale" if row.get("stale") or row.get("failing") else "card"
     return f"""
-<div class="card">
+<div class="{card_cls}">
   <div class="card-name">{row['name']} {sa}</div>
   <div class="card-value">{val_str}</div>
   <div class="card-change" style="color:{color}">{arrow} {chg_str}</div>
   <div class="card-date">{row['date']} &bull; {row['units']}</div>
   {next_html}
+  {status_html}
 </div>"""
+
+
+def _health_summary_html(rows: list[dict]) -> str:
+    """One-line summary above the scorecard when any series is stale/failing."""
+    stale = [r for r in rows if r.get("stale")]
+    failing = [r for r in rows if r.get("failing")]
+    if not stale and not failing:
+        return ""
+    parts = []
+    if failing:
+        parts.append(f"{len(failing)} series failing to update")
+    if stale:
+        parts.append(f"{len(stale)} out of date")
+    names = ", ".join(sorted({r["name"] for r in failing + stale})[:8])
+    return (f'<div class="health-summary"><strong>Data health:</strong> '
+            f'{" · ".join(parts)} — {names}{"…" if len(set(r["code"] for r in failing + stale)) > 8 else ""}</div>')
 
 
 SMOOTH_GROUPS = {"Public Finances"}
@@ -1355,7 +1393,9 @@ def generate(output_path: Path = OUTPUT_PATH) -> Path:
     marketnotes_html, marketnotes_has_new = _build_marketnotes_html(market_notes)
     speeches_html, speeches_has_new    = _build_speeches_html(speeches)
 
-    scorecard_html = ""
+    scorecard_html = _health_summary_html(
+        [latest_by_code[c] for codes in GROUPS.values() for c in codes if c in latest_by_code]
+    )
     for group_name, codes in GROUPS.items():
         cards = "".join(
             _scorecard_card(latest_by_code[c]) for c in codes if c in latest_by_code
@@ -1548,6 +1588,18 @@ def generate(output_path: Path = OUTPUT_PATH) -> Path:
   .card-change {{ font-size: 0.8rem; font-weight: 600; margin-top: 4px; }}
   .card-date {{ font-size: 0.7rem; color: var(--grey); margin-top: 4px; }}
   .card-next {{ font-size: 0.7rem; color: var(--grey); margin-top: 2px; font-style: italic; }}
+  .card-stale {{ border-color: #fcd34d; }}
+  .card-status {{ margin-top: 6px; display: flex; gap: 4px; flex-wrap: wrap; }}
+  .status {{
+    display: inline-block; font-size: 0.62rem; font-weight: 700; padding: 2px 6px;
+    border-radius: 3px; text-transform: uppercase; letter-spacing: 0.04em; cursor: help;
+  }}
+  .status-stale {{ background: #fef3c7; color: #92400e; }}
+  .status-failing {{ background: #fee2e2; color: #991b1b; }}
+  .health-summary {{
+    background: #fffbeb; border: 1px solid #fcd34d; color: #78350f; border-radius: 6px;
+    padding: 8px 12px; font-size: 0.8rem; margin: 16px 0 4px;
+  }}
   .tag {{
     background: var(--lgrey); color: var(--grey); border-radius: 3px;
     padding: 1px 4px; font-size: 0.65rem; font-weight: 600; vertical-align: middle;

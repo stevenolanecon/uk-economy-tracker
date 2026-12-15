@@ -136,6 +136,18 @@
   .card-change { font-size: 0.8rem; font-weight: 600; margin-top: 4px; }
   .card-date { font-size: 0.7rem; color: var(--grey); margin-top: 4px; }
   .card-next { font-size: 0.7rem; color: var(--grey); margin-top: 2px; font-style: italic; }
+  .card-stale { border-color: #fcd34d; }
+  .card-status { margin-top: 6px; display: flex; gap: 4px; flex-wrap: wrap; }
+  .status {
+    display: inline-block; font-size: 0.62rem; font-weight: 700; padding: 2px 6px;
+    border-radius: 3px; text-transform: uppercase; letter-spacing: 0.04em; cursor: help;
+  }
+  .status-stale { background: #fef3c7; color: #92400e; }
+  .status-failing { background: #fee2e2; color: #991b1b; }
+  .health-summary {
+    background: #fffbeb; border: 1px solid #fcd34d; color: #78350f; border-radius: 6px;
+    padding: 8px 12px; font-size: 0.8rem; margin: 16px 0 4px;
+  }
   .tag {
     background: var(--lgrey); color: var(--grey); border-radius: 3px;
     padding: 1px 4px; font-size: 0.65rem; font-weight: 600; vertical-align: middle;
@@ -295,7 +307,7 @@
 
 <header class="site-header">
   <h1>🇬🇧 UK Economy Tracker</h1>
-  <span class="updated">Updated 15 December 2026, 14:54</span>
+  <span class="updated">Updated 15 December 2026, 14:57</span>
 </header>
 
 <div class="tab-bar">
@@ -316,6 +328,7 @@
   <div class="card-change" style="color:#15803d">▲ 0.1%</div>
   <div class="card-date">Oct 2026 &bull; % (12m)</div>
   <div class="card-next">Next: 16 Dec 2026</div>
+  
 </div>
 <div class="card">
   <div class="card-name">CPIH inflation <span class="tag">NSA</span></div>
@@ -323,6 +336,7 @@
   <div class="card-change" style="color:#15803d">▲ 0.1%</div>
   <div class="card-date">Oct 2026 &bull; % (12m)</div>
   <div class="card-next">Next: 16 Dec 2026</div>
+  
 </div>
 <div class="card">
   <div class="card-name">RPI inflation <span class="tag">NSA</span></div>
@@ -330,6 +344,7 @@
   <div class="card-change" style="color:#15803d">▲ 0.3%</div>
   <div class="card-date">Oct 2026 &bull; % (12m)</div>
   <div class="card-next">Next: 16 Dec 2026</div>
+  
 </div></div><div class="group-label">GDP & Output</div><div class="card-row">
 <div class="card">
   <div class="card-name">GDP (quarterly, % change QoQ) <span class="tag">SA</span></div>
@@ -337,6 +352,7 @@
   <div class="card-change" style="color:#15803d">▲ 0.2%</div>
   <div class="card-date">Q3 2026 &bull; % (QoQ)</div>
   <div class="card-next">Next: 12 Feb 2027</div>
+  
 </div>
 <div class="card">
   <div class="card-name">GDP (quarterly, % change YoY) <span class="tag">SA</span></div>
@@ -344,6 +360,7 @@
   <div class="card-change" style="color:#15803d">▲ 0.5%</div>
   <div class="card-date">Q3 2026 &bull; % (YoY)</div>
   <div class="card-next">Next: 12 Feb 2027</div>
+  
 </div>
 <div class="card">
   <div class="card-name">GDP (monthly, % change MoM) <span class="tag">SA</span></div>
@@ -351,6 +368,7 @@
   <div class="card-change" style="color:#b91c1c">▼ 0.2%</div>
   <div class="card-date">Oct 2026 &bull; % (MoM)</div>
   <div class="card-next">Next: 15 Jan 2027</div>
+  
 </div>
 <div class="card">
   <div class="card-name">GDP (monthly, 3m-on-3m % change) <span class="tag">SA</span></div>
@@ -358,6 +376,7 @@
   <div class="card-change" style="color:#b91c1c">▼ 0.1%</div>
   <div class="card-date">Oct 2026 &bull; % (3m/3m)</div>
   <div class="card-next">Next: 15 Jan 2027</div>
+  
 </div>
 <div class="card">
   <div class="card-name">GDP (chained volume, quarterly) <span class="tag">SA</span></div>
@@ -365,6 +384,7 @@
   <div class="card-change" style="color:#15803d">▲ £5,546mn</div>
   <div class="card-date">Q3 2026 &bull; £mn</div>
   <div class="card-next">Next: 12 Feb 2027</div>
+  
 </div>
 <div class="card">
   <div class="card-name">Retail sales volume <span class="tag">SA</span></div>
@@ -372,6 +392,7 @@
   <div class="card-change" style="color:#15803d">▲ 1.0</div>
   <div class="card-date">Oct 2026 &bull; index (2022=100)</div>
   <div class="card-next">Next: 18 Dec 2026</div>
+  
 </div>
 <div class="card">
   <div class="card-name">Industrial production <span class="tag">SA</span></div>
@@ -379,6 +400,7 @@
   <div class="card-change" style="color:#15803d">▲ 0.3</div>
   <div class="card-date">Oct 2026 &bull; index (2022=100)</div>
   <div class="card-next">Next: 15 Jan 2027</div>
+  
 </div></div><div class="group-label">Labour Market</div><div class="card-row">
 <div class="card">
   <div class="card-name">Unemployment rate <span class="tag">SA</span></div>
@@ -386,6 +408,7 @@
   <div class="card-change" style="color:#64748b">▬ 0.0%</div>
   <div class="card-date">Oct 2026 &bull; %</div>
   <div class="card-next">Next: 19 Jan 2027</div>
+  
 </div>
 <div class="card">
   <div class="card-name">Employment rate <span class="tag">SA</span></div>
@@ -393,6 +416,7 @@
   <div class="card-change" style="color:#b91c1c">▼ 0.1%</div>
   <div class="card-date">Sep 2026 &bull; %</div>
   <div class="card-next">Next: 19 Jan 2027</div>
+  
 </div>
 <div class="card">
   <div class="card-name">Economic inactivity rate <span class="tag">SA</span></div>
@@ -400,6 +424,7 @@
   <div class="card-change" style="color:#15803d">▲ 0.1%</div>
   <div class="card-date">Sep 2026 &bull; %</div>
   <div class="card-next">Next: 19 Jan 2027</div>
+  
 </div>
 <div class="card">
   <div class="card-name">Average Weekly Earnings (total pay) <span class="tag">SA</span></div>
@@ -407,6 +432,7 @@
   <div class="card-change" style="color:#15803d">▲ £1</div>
   <div class="card-date">Oct 2026 &bull; £/week</div>
   <div class="card-next">Next: 19 Jan 2027</div>
+  
 </div>
 <div class="card">
   <div class="card-name">Average Weekly Earnings (total pay, YoY) <span class="tag">SA</span></div>
@@ -414,6 +440,7 @@
   <div class="card-change" style="color:#b91c1c">▼ 0.4%</div>
   <div class="card-date">Oct 2026 &bull; % (YoY)</div>
   <div class="card-next">Next: 19 Jan 2027</div>
+  
 </div>
 <div class="card">
   <div class="card-name">Average Weekly Earnings (regular pay) <span class="tag">SA</span></div>
@@ -421,6 +448,7 @@
   <div class="card-change" style="color:#15803d">▲ £2</div>
   <div class="card-date">Oct 2026 &bull; £/week</div>
   <div class="card-next">Next: 19 Jan 2027</div>
+  
 </div>
 <div class="card">
   <div class="card-name">Average Weekly Earnings (regular pay, YoY) <span class="tag">SA</span></div>
@@ -428,12 +456,14 @@
   <div class="card-change" style="color:#b91c1c">▼ 0.2%</div>
   <div class="card-date">Oct 2026 &bull; % (YoY)</div>
   <div class="card-next">Next: 19 Jan 2027</div>
+  
 </div></div><div class="group-label">Interest Rates</div><div class="card-row">
 <div class="card">
   <div class="card-name">Gilt yield — 2yr </div>
   <div class="card-value">4.55%</div>
   <div class="card-change" style="color:#b91c1c">▼ 0.01%</div>
   <div class="card-date">14 Dec 2026 &bull; %</div>
+  
   
 </div>
 <div class="card">
@@ -442,12 +472,14 @@
   <div class="card-change" style="color:#b91c1c">▼ 0.01%</div>
   <div class="card-date">14 Dec 2026 &bull; %</div>
   
+  
 </div>
 <div class="card">
   <div class="card-name">Gilt yield — 10yr </div>
   <div class="card-value">5.01%</div>
   <div class="card-change" style="color:#b91c1c">▼ 0.01%</div>
   <div class="card-date">14 Dec 2026 &bull; %</div>
+  
   
 </div>
 <div class="card">
@@ -456,12 +488,14 @@
   <div class="card-change" style="color:#b91c1c">▼ 0.00%</div>
   <div class="card-date">14 Dec 2026 &bull; %</div>
   
+  
 </div>
 <div class="card">
   <div class="card-name">Gilt yield — 30yr </div>
   <div class="card-value">5.53%</div>
   <div class="card-change" style="color:#15803d">▲ 0.00%</div>
   <div class="card-date">14 Dec 2026 &bull; %</div>
+  
   
 </div>
 <div class="card">
@@ -470,12 +504,14 @@
   <div class="card-change" style="color:#64748b">▬ 0.00%</div>
   <div class="card-date">Dec 2026 &bull; %</div>
   <div class="card-next">Next MPC: 17 Dec 2026</div>
+  
 </div>
 <div class="card">
   <div class="card-name">Mortgage rate — new (total) </div>
   <div class="card-value">4.70%</div>
   <div class="card-change" style="color:#15803d">▲ 0.07%</div>
   <div class="card-date">Oct 2026 &bull; %</div>
+  
   
 </div>
 <div class="card">
@@ -484,12 +520,14 @@
   <div class="card-change" style="color:#15803d">▲ 0.10%</div>
   <div class="card-date">Oct 2026 &bull; %</div>
   
+  
 </div>
 <div class="card">
   <div class="card-name">Mortgage rate — new 5yr fixed </div>
   <div class="card-value">4.73%</div>
   <div class="card-change" style="color:#15803d">▲ 0.07%</div>
   <div class="card-date">Oct 2026 &bull; %</div>
+  
   
 </div>
 <div class="card">
@@ -498,12 +536,14 @@
   <div class="card-change" style="color:#15803d">▲ 0.01%</div>
   <div class="card-date">Oct 2026 &bull; %</div>
   
+  
 </div></div><div class="group-label">Inflation Expectations</div><div class="card-row">
 <div class="card">
   <div class="card-name">5yr5yr forward breakeven </div>
   <div class="card-value">2.90%</div>
   <div class="card-change" style="color:#b91c1c">▼ 0.02%</div>
   <div class="card-date">14 Dec 2026 &bull; %</div>
+  
   
 </div>
 <div class="card">
@@ -512,12 +552,14 @@
   <div class="card-change" style="color:#b91c1c">▼ 0.04%</div>
   <div class="card-date">14 Dec 2026 &bull; %</div>
   
+  
 </div>
 <div class="card">
   <div class="card-name">Breakeven inflation — 5yr </div>
   <div class="card-value">3.16%</div>
   <div class="card-change" style="color:#b91c1c">▼ 0.03%</div>
   <div class="card-date">14 Dec 2026 &bull; %</div>
+  
   
 </div>
 <div class="card">
@@ -526,12 +568,14 @@
   <div class="card-change" style="color:#b91c1c">▼ 0.02%</div>
   <div class="card-date">14 Dec 2026 &bull; %</div>
   
+  
 </div>
 <div class="card">
   <div class="card-name">Breakeven inflation — 20yr </div>
   <div class="card-value">3.12%</div>
   <div class="card-change" style="color:#b91c1c">▼ 0.02%</div>
   <div class="card-date">14 Dec 2026 &bull; %</div>
+  
   
 </div>
 <div class="card">
@@ -540,12 +584,14 @@
   <div class="card-change" style="color:#b91c1c">▼ 0.02%</div>
   <div class="card-date">14 Dec 2026 &bull; %</div>
   
+  
 </div></div><div class="group-label">House Prices</div><div class="card-row">
 <div class="card">
   <div class="card-name">Halifax house price (average) <span class="tag">SA</span></div>
   <div class="card-value">297,055.0</div>
   <div class="card-change" style="color:#b91c1c">▼ 1,751.0</div>
   <div class="card-date">Nov 2026 &bull; £</div>
+  
   
 </div>
 <div class="card">
@@ -554,12 +600,14 @@
   <div class="card-change" style="color:#b91c1c">▼ 1.2%</div>
   <div class="card-date">Nov 2026 &bull; % (YoY)</div>
   
+  
 </div>
 <div class="card">
   <div class="card-name">Halifax house price (monthly % change) <span class="tag">SA</span></div>
   <div class="card-value">0.2%</div>
   <div class="card-change" style="color:#15803d">▲ 0.3%</div>
   <div class="card-date">Nov 2026 &bull; % (MoM)</div>
+  
   
 </div></div><div class="group-label">Public Finances</div><div class="card-row">
 <div class="card">
@@ -568,12 +616,14 @@
   <div class="card-change" style="color:#b91c1c">▼ £1111.0bn</div>
   <div class="card-date">Oct 2026 &bull; £bn</div>
   <div class="card-next">Next: 22 Dec 2026</div>
+  
 </div>
 <div class="card">
   <div class="card-name">Total HMRC receipts <span class="tag">NSA</span></div>
   <div class="card-value">£79,247mn</div>
   <div class="card-change" style="color:#15803d">▲ £3,468mn</div>
   <div class="card-date">Oct 2026 &bull; £mn</div>
+  
   
 </div>
 <div class="card">
@@ -582,12 +632,14 @@
   <div class="card-change" style="color:#15803d">▲ £448mn</div>
   <div class="card-date">Oct 2026 &bull; £mn</div>
   
+  
 </div>
 <div class="card">
   <div class="card-name">National Insurance receipts <span class="tag">NSA</span></div>
   <div class="card-value">£17,123mn</div>
   <div class="card-change" style="color:#15803d">▲ £392mn</div>
   <div class="card-date">Oct 2026 &bull; £mn</div>
+  
   
 </div>
 <div class="card">
@@ -596,12 +648,14 @@
   <div class="card-change" style="color:#15803d">▲ £10,319mn</div>
   <div class="card-date">Oct 2026 &bull; £mn</div>
   
+  
 </div>
 <div class="card">
   <div class="card-name">Corporation tax receipts <span class="tag">NSA</span></div>
   <div class="card-value">£7,026mn</div>
   <div class="card-change" style="color:#b91c1c">▼ £10,943mn</div>
   <div class="card-date">Oct 2026 &bull; £mn</div>
+  
   
 </div>
 <div class="card">
@@ -610,12 +664,14 @@
   <div class="card-change" style="color:#15803d">▲ £41mn</div>
   <div class="card-date">Oct 2026 &bull; £mn</div>
   
+  
 </div></div><div class="group-label">Business Surveys</div><div class="card-row">
 <div class="card">
   <div class="card-name">Manufacturing export order books (CBI) </div>
   <div class="card-value">-19.4</div>
   <div class="card-change" style="color:#b91c1c">▼ 12.2</div>
   <div class="card-date">Oct 2026 &bull; balance</div>
+  
   
 </div>
 <div class="card">
@@ -624,12 +680,14 @@
   <div class="card-change" style="color:#b91c1c">▼ 3.9</div>
   <div class="card-date">Oct 2026 &bull; balance</div>
   
+  
 </div></div><div class="group-label">Exchange Rates</div><div class="card-row">
 <div class="card">
   <div class="card-name">Sterling ERI (Broad) </div>
   <div class="card-value">84.9</div>
   <div class="card-change" style="color:#b91c1c">▼ 0.2</div>
   <div class="card-date">14 Dec 2026 &bull; index (Jan 2005=100)</div>
+  
   
 </div>
 <div class="card">
@@ -638,12 +696,14 @@
   <div class="card-change" style="color:#15803d">▲ 0.0</div>
   <div class="card-date">14 Dec 2026 &bull; USD per GBP</div>
   
+  
 </div>
 <div class="card">
   <div class="card-name">GBP/EUR </div>
   <div class="card-value">1.2</div>
   <div class="card-change" style="color:#b91c1c">▼ 0.0</div>
   <div class="card-date">14 Dec 2026 &bull; EUR per GBP</div>
+  
   
 </div>
 <div class="card">
@@ -652,12 +712,14 @@
   <div class="card-change" style="color:#15803d">▲ 0.7</div>
   <div class="card-date">14 Dec 2026 &bull; JPY per GBP</div>
   
+  
 </div>
 <div class="card">
   <div class="card-name">GBP/CHF </div>
   <div class="card-value">0.9</div>
   <div class="card-change" style="color:#15803d">▲ 0.0</div>
   <div class="card-date">14 Dec 2026 &bull; CHF per GBP</div>
+  
   
 </div></div><div class="group-label">Fuel Prices</div><div class="card-row">
 <div class="card">
@@ -666,9 +728,10 @@
   <div class="card-change" style="color:#15803d">▲ 6.2</div>
   <div class="card-date">8 Dec 2026 &bull; USD/barrel</div>
   
+  
 </div></div>
     <div class="footer">
-      Data: ONS, Bank of England, HMRC, Halifax, OECD &bull; Generated 15 December 2026, 14:54
+      Data: ONS, Bank of England, HMRC, Halifax, OECD &bull; Generated 15 December 2026, 14:57
     </div>
   </div>
 </div>
@@ -902,7 +965,7 @@
     </table>
   </details>
 </div>
-    <div class="footer">Data: ONS, Bank of England, HMRC, Halifax, OECD &bull; Generated 15 December 2026, 14:54</div>
+    <div class="footer">Data: ONS, Bank of England, HMRC, Halifax, OECD &bull; Generated 15 December 2026, 14:57</div>
   </div>
 </div><div id="tab-grp-gdp-output" class="tab-panel">
   <div class="container">
@@ -1433,7 +1496,7 @@
     </table>
   </details>
 </div>
-    <div class="footer">Data: ONS, Bank of England, HMRC, Halifax, OECD &bull; Generated 15 December 2026, 14:54</div>
+    <div class="footer">Data: ONS, Bank of England, HMRC, Halifax, OECD &bull; Generated 15 December 2026, 14:57</div>
   </div>
 </div><div id="tab-grp-labour-market" class="tab-panel">
   <div class="container">
@@ -1964,7 +2027,7 @@
     </table>
   </details>
 </div>
-    <div class="footer">Data: ONS, Bank of England, HMRC, Halifax, OECD &bull; Generated 15 December 2026, 14:54</div>
+    <div class="footer">Data: ONS, Bank of England, HMRC, Halifax, OECD &bull; Generated 15 December 2026, 14:57</div>
   </div>
 </div><div id="tab-grp-interest-rates" class="tab-panel">
   <div class="container">
@@ -2791,7 +2854,7 @@
     </table>
   </details>
 </div>
-    <div class="footer">Data: ONS, Bank of England, HMRC, Halifax, OECD &bull; Generated 15 December 2026, 14:54</div>
+    <div class="footer">Data: ONS, Bank of England, HMRC, Halifax, OECD &bull; Generated 15 December 2026, 14:57</div>
   </div>
 </div><div id="tab-grp-inflation-expectations" class="tab-panel">
   <div class="container">
@@ -3247,7 +3310,7 @@
     </table>
   </details>
 </div>
-    <div class="footer">Data: ONS, Bank of England, HMRC, Halifax, OECD &bull; Generated 15 December 2026, 14:54</div>
+    <div class="footer">Data: ONS, Bank of England, HMRC, Halifax, OECD &bull; Generated 15 December 2026, 14:57</div>
   </div>
 </div><div id="tab-grp-house-prices" class="tab-panel">
   <div class="container">
@@ -3478,7 +3541,7 @@
     </table>
   </details>
 </div>
-    <div class="footer">Data: ONS, Bank of England, HMRC, Halifax, OECD &bull; Generated 15 December 2026, 14:54</div>
+    <div class="footer">Data: ONS, Bank of England, HMRC, Halifax, OECD &bull; Generated 15 December 2026, 14:57</div>
   </div>
 </div><div id="tab-grp-public-finances" class="tab-panel">
   <div class="container">
@@ -4086,7 +4149,7 @@
     </table>
   </details>
 </div>
-    <div class="footer">Data: ONS, Bank of England, HMRC, Halifax, OECD &bull; Generated 15 December 2026, 14:54</div>
+    <div class="footer">Data: ONS, Bank of England, HMRC, Halifax, OECD &bull; Generated 15 December 2026, 14:57</div>
   </div>
 </div><div id="tab-grp-business-surveys" class="tab-panel">
   <div class="container">
@@ -4242,7 +4305,7 @@
     </table>
   </details>
 </div>
-    <div class="footer">Data: ONS, Bank of England, HMRC, Halifax, OECD &bull; Generated 15 December 2026, 14:54</div>
+    <div class="footer">Data: ONS, Bank of England, HMRC, Halifax, OECD &bull; Generated 15 December 2026, 14:57</div>
   </div>
 </div><div id="tab-grp-exchange-rates" class="tab-panel">
   <div class="container">
@@ -4623,7 +4686,7 @@
     </table>
   </details>
 </div>
-    <div class="footer">Data: ONS, Bank of England, HMRC, Halifax, OECD &bull; Generated 15 December 2026, 14:54</div>
+    <div class="footer">Data: ONS, Bank of England, HMRC, Halifax, OECD &bull; Generated 15 December 2026, 14:57</div>
   </div>
 </div><div id="tab-grp-fuel-prices" class="tab-panel">
   <div class="container">
@@ -4938,7 +5001,7 @@
     </table>
   </details>
 </div>
-    <div class="footer">Data: ONS, Bank of England, HMRC, Halifax, OECD &bull; Generated 15 December 2026, 14:54</div>
+    <div class="footer">Data: ONS, Bank of England, HMRC, Halifax, OECD &bull; Generated 15 December 2026, 14:57</div>
   </div>
 </div><div id="tab-grp-food-prices" class="tab-panel">
   <div class="container">
@@ -5478,7 +5541,7 @@
     </table>
   </details>
 </div>
-    <div class="footer">Data: ONS, Bank of England, HMRC, Halifax, OECD &bull; Generated 15 December 2026, 14:54</div>
+    <div class="footer">Data: ONS, Bank of England, HMRC, Halifax, OECD &bull; Generated 15 December 2026, 14:57</div>
   </div>
 </div>
 
@@ -5564,7 +5627,7 @@
   <div class="sched-label"><a href="https://www.pmi.spglobal.com/Public/Release/PressReleases?language=en" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">Flash UK PMI</a> <span class="badge badge-pmi">PMI</span></div>
 </div></div>
     <div class="footer">
-      Release dates: ONS Release Calendar &bull; MPC dates: Bank of England &bull; PMI dates: <a href="https://www.pmi.spglobal.com/Public/Home/PDF/UK_Rel_Dates" target="_blank" rel="noopener" style="color:inherit">S&amp;P Global UK PMI schedule ↗</a> &bull; Generated 15 December 2026, 14:54
+      Release dates: ONS Release Calendar &bull; MPC dates: Bank of England &bull; PMI dates: <a href="https://www.pmi.spglobal.com/Public/Home/PDF/UK_Rel_Dates" target="_blank" rel="noopener" style="color:inherit">S&amp;P Global UK PMI schedule ↗</a> &bull; Generated 15 December 2026, 14:57
     </div>
   </div>
 </div>
@@ -5604,7 +5667,7 @@
   </table>
 </div>
     <div class="footer">
-      Sources: OBR Economic and Fiscal Outlook &bull; Bank of England Monetary Policy Report &bull; Generated 15 December 2026, 14:54
+      Sources: OBR Economic and Fiscal Outlook &bull; Bank of England Monetary Policy Report &bull; Generated 15 December 2026, 14:57
     </div>
   </div>
 </div>
@@ -5680,7 +5743,7 @@
   <div class="fr-desc">Policy-oriented academic economics research; European and global macro, trade and finance.</div>
 </div></div>
     <div class="footer">
-      Source: NatWest Chief Economist &bull; Summary generated by Claude &bull; Generated 15 December 2026, 14:54
+      Source: NatWest Chief Economist &bull; Summary generated by Claude &bull; Generated 15 December 2026, 14:57
     </div>
   </div>
 </div>
@@ -5743,7 +5806,7 @@
   <a class="notes-link" href="https://www.bankofengland.co.uk/speech/2026/november/katharine-braddick-speech-at-the-uk-finance-annual-dinner" target="_blank" rel="noopener">Read speech ↗</a>
 </div>
     <div class="footer">
-      Source: <a href="https://www.bankofengland.co.uk/news/speeches" target="_blank" rel="noopener" style="color:inherit">Bank of England speeches ↗</a> &bull; Summaries generated by Claude &bull; Generated 15 December 2026, 14:54
+      Source: <a href="https://www.bankofengland.co.uk/news/speeches" target="_blank" rel="noopener" style="color:inherit">Bank of England speeches ↗</a> &bull; Summaries generated by Claude &bull; Generated 15 December 2026, 14:57
     </div>
   </div>
 </div>

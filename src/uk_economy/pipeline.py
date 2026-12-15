@@ -17,6 +17,7 @@ import sys
 from dataclasses import dataclass
 from datetime import date
 
+from . import health
 from .collectors import boe, breakeven, brent, bulletin, fao, fuel_prices, gilts, halifax, hmrc, oecd, ons
 from .collectors import release_calendar
 from .commentary import update_commentary, update_market_notes, update_speech_summaries
@@ -280,6 +281,13 @@ def run(codes: list[str] | None = None) -> list[RunResult]:
 
     _update_next_release_dates(session)
     session.close()
+
+    # Track per-series fetch health and alert on new, repeated failures
+    try:
+        newly_failing = health.record(results)
+        health.notify_problems(results, newly_failing)
+    except Exception as e:
+        log.warning(f"Health tracking failed: {e}")
 
     # Save per-station Fuel Finder snapshot for the scatter chart
     any_fuel = codes is None or any(c.startswith("fuel_") for c in (codes or []))
