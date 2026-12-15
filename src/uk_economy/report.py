@@ -948,6 +948,18 @@ def _proj_table(title: str, note: str, obr_headers: list[str], obr_row: list,
 </div>"""
 
 
+def _projections_has_new() -> bool:
+    """Return True if either OBR or BoE projection zip was downloaded within 14 days."""
+    from datetime import date as _date
+    from .projections import PROJ_DIR
+    cutoff = (_date.today() - __import__("datetime").timedelta(days=14)).toordinal()
+    for name in ("obr_efo_latest.zip", "boe_mpr_latest.zip"):
+        p = PROJ_DIR / name
+        if p.exists() and _date.fromtimestamp(p.stat().st_mtime).toordinal() >= cutoff:
+            return True
+    return False
+
+
 def _build_projections_html() -> str:
     try:
         from .projections import load_projections, _quarterly_to_annual
@@ -1213,10 +1225,20 @@ def _notes_card(note: dict) -> str:
 </div>"""
 
 
-def _build_marketnotes_html(market_notes: list[dict]) -> str:
+def _build_marketnotes_html(market_notes: list[dict]) -> tuple[str, bool]:
+    """
+    Build the Market Notes tab HTML.
+    Returns (html_string, has_new) where has_new is True if any note
+    was updated within the last 7 days.
+    """
+    from datetime import date as _date, timedelta as _td
+    cutoff = (_date.today() - _td(days=7)).isoformat()
+
     if not market_notes:
         cards_html = '<p class="notes-placeholder">No summaries available yet. Run the pipeline with ANTHROPIC_API_KEY set to generate them.</p>'
+        has_new = False
     else:
+        has_new = any(n.get("date", "") >= cutoff for n in market_notes)
         cards_html = "".join(_notes_card(n) for n in market_notes)
 
     further = "".join(
@@ -1235,7 +1257,7 @@ def _build_marketnotes_html(market_notes: list[dict]) -> str:
 {cards_html}
 
 <h3 class="fr-heading">Further Reading</h3>
-<div class="fr-grid">{further}</div>"""
+<div class="fr-grid">{further}</div>""", has_new
 
 
 def _speech_card(speech: dict, is_new: bool = False) -> str:
@@ -1332,10 +1354,11 @@ def generate(output_path: Path = OUTPUT_PATH) -> Path:
     except Exception:
         pass
 
-    schedule_html    = _build_schedule_html(con)
-    projections_html = _build_projections_html()
-    marketnotes_html = _build_marketnotes_html(market_notes)
-    speeches_html, speeches_has_new = _build_speeches_html(speeches)
+    schedule_html                      = _build_schedule_html(con)
+    projections_html                   = _build_projections_html()
+    projections_has_new                = _projections_has_new()
+    marketnotes_html, marketnotes_has_new = _build_marketnotes_html(market_notes)
+    speeches_html, speeches_has_new    = _build_speeches_html(speeches)
 
     scorecard_html = ""
     for group_name, codes in GROUPS.items():
@@ -1696,8 +1719,8 @@ def generate(output_path: Path = OUTPUT_PATH) -> Path:
   <button class="tab-btn active" onclick="showTab('scorecard', this)">Scorecard</button>
   <button class="tab-btn" onclick="showTab('schedule', this)">Schedule</button>
   {group_tab_buttons}
-  <button class="tab-btn" onclick="showTab('projections', this)">Projections</button>
-  <button class="tab-btn" onclick="showTab('marketnotes', this)">Market Notes</button>
+  <button class="tab-btn" onclick="showTab('projections', this)">Projections{'<span class="tab-notify"></span>' if projections_has_new else ''}</button>
+  <button class="tab-btn" onclick="showTab('marketnotes', this)">Market Notes{'<span class="tab-notify"></span>' if marketnotes_has_new else ''}</button>
   <button class="tab-btn" onclick="showTab('speeches', this)">BoE Speeches{'<span class="tab-notify"></span>' if speeches_has_new else ''}</button>
 </div>
 

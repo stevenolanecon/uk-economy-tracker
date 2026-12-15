@@ -2,6 +2,7 @@
 Halifax House Price Index scraper.
 
 Source: https://www.halifax.co.uk/media-centre/house-price-index.html
+        (redirects to the Lloyds House Price Index page since late 2026)
 Extracts: average house price (£), monthly change (%), annual change (%)
 
 This is a latest-figure-only source — history builds from first run forward.
@@ -28,11 +29,21 @@ _HEADERS = {
     )
 }
 
-# Map series_id → (label in page, regex pattern)
-_PATTERNS: dict[str, tuple[str, str]] = {
-    "price":  ("Average house price",  r"Average house price\s*£([\d,]+)"),
-    "mom":    ("Monthly change",        r"Monthly change\s*([+-]?\d+\.?\d*)%"),
-    "annual": ("Annual change",         r"Annual change\s*([+-]?\d+\.?\d*)%"),
+# Map series_id → (label in page, [regex patterns tried in order]).
+# Since late 2026 the page (now redirecting to Lloyds) lists the value BEFORE
+# the label, e.g. "£297,055 Average house price +0.2% Monthly change
+# -0.6% Quarterly change -0.7% Annual change". Value-first patterns are
+# therefore tried first; the old label-first layout is kept as a fallback.
+# NB: a label-first match on the new layout would pick up the NEXT figure
+# (e.g. the quarterly change for "Monthly change"), so order matters.
+_PCT = r"([+-]?\d+\.?\d*)%"
+_PATTERNS: dict[str, tuple[str, list[str]]] = {
+    "price":  ("Average house price", [r"£([\d,]+)\s*Average house price",
+                                       r"Average house price\s*£([\d,]+)"]),
+    "mom":    ("Monthly change",      [_PCT + r"\s*Monthly change",
+                                       r"Monthly change\s*" + _PCT]),
+    "annual": ("Annual change",       [_PCT + r"\s*Annual change",
+                                       r"Annual change\s*" + _PCT]),
 }
 
 # Module-level cache so page is fetched once per process
@@ -76,9 +87,13 @@ def fetch(series_id: str) -> list[tuple[str, float]]:
                          f"Valid: {list(_PATTERNS)}")
 
     iso_date, text = _fetch_page()
-    _, pattern = _PATTERNS[series_id]
+    _, patterns = _PATTERNS[series_id]
 
-    m = re.search(pattern, text)
+    m = None
+    for pattern in patterns:
+        m = re.search(pattern, text)
+        if m:
+            break
     if not m:
         log.warning(f"Halifax: could not find '{series_id}' on page")
         return []

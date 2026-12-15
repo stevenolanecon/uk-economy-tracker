@@ -81,11 +81,14 @@ def _scrape_desnz_csv_url() -> str | None:
     try:
         r = requests.get(_GOV_STATS_PAGE, headers=_HEADERS, timeout=20)
         r.raise_for_status()
-        # Look for links to assets.publishing.service.gov.uk .csv files
+        # Look for any CSV links to assets.publishing.service.gov.uk on this page
         matches = re.findall(
-            r'https://assets\.publishing\.service\.gov\.uk/[^\s"\']+weekly_road_fuel_prices[^\s"\']*\.csv',
+            r'https://assets\.publishing\.service\.gov\.uk/[^\s"\']+\.csv',
             r.text,
         )
+        # Deduplicate while preserving order
+        seen: set[str] = set()
+        matches = [u for u in matches if not (u in seen or seen.add(u))]
         # Prefer the one that does NOT contain "2003_to_2017" (i.e. the current file)
         current = [u for u in matches if "2003_to_2017" not in u]
         if current:

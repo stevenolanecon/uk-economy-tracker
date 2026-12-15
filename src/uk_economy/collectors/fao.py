@@ -2,25 +2,28 @@
 FAO Food Price Index collector.
 
 Nominal sub-indices (Cereals, Oils, Dairy, Meat, Sugar, Overall):
-    Downloaded from the monthly CSV at:
+    CSV linked from the FAO page, currently
     https://www.fao.org/media/docs/worldfoodsituationlibraries/
-        default-document-library/food_price_indices_data_csv_{mon}.csv
-    where {mon} is the 3-letter lowercase month abbreviation (e.g. "mar").
+        wfs-library/food_price_indices_data.csv
 
 Real Food Price Index:
-    Downloaded from the monthly Excel at:
+    Monthly Excel linked from the FAO page, currently
     https://www.fao.org/media/docs/worldfoodsituationlibraries/
-        default-document-library/ffpi-data-{YYYY}-{MM}.xlsx
+        wfs-library/ffpi-data-{YYYY}-{MM}.xlsx
 
-Both URLs encode the release month, so we try the current month and fall
-back to the previous month if the file isn't available yet.
+In Oct 2026 FAO moved these files from "default-document-library/" to
+"wfs-library/" and dropped the month suffix from the CSV name, so links
+are now discovered from the FAO page first. If that fails we fall back to
+building URLs for the new folder (trying recent months for the xlsx).
 
 Source: https://www.fao.org/worldfoodsituation/foodpricesindex/en
 Base period: 2014-2016 = 100
 """
 
+import html
 import io
 import logging
+import re
 from datetime import date, timedelta
 
 import pandas as pd
@@ -50,40 +53,74 @@ _nominal_cache: pd.DataFrame | None = None
 _real_cache: pd.DataFrame | None = None
 
 
-def _csv_url(dt: date) -> str:
-    mon = dt.strftime("%b").lower()
-    return (
-        "https://www.fao.org/media/docs/worldfoodsituationlibraries/"
-        f"default-document-library/food_price_indices_data_csv_{mon}.csv"
+_PAGE_URL = "https://www.fao.org/worldfoodsituation/foodpricesindex/en"
+_LIB = "https://www.fao.org/media/docs/worldfoodsituationlibraries/wfs-library/"
+
+_page_links: list[str] | None = None
+
+
+def _discover_links() -> list[str]:
+    """Return absolute .csv/.xlsx links from the FAO FPI page (cached)."""
+    global _page_links
+    if _page_links is not None:
+        return _page_links
+    links: list[str] = []
+    try:
+        resp = requests.get(_PAGE_URL, headers=_HEADERS, timeout=30)
+        resp.raise_for_status()
+        links = [html.unescape(u) for u in re.findall(
+            r'href="(https://www\.fao\.org/media/docs/[^"]+?\.(?:csv|xlsx)[^"]*)"',
+            resp.text,
+        )]
+    except Exception as e:
+        log.warning("FAO: could not read page for links: %s", e)
+    _page_links = links
+    return links
+
+
+def _get(url: str) -> bytes | None:
+    try:
+        resp = requests.get(url, headers=_HEADERS, timeout=30)
+        if resp.status_code == 200 and resp.content:
+            log.info(f"FAO: fetched {url}")
+            return resp.content
+        log.debug(f"FAO: {resp.status_code} for {url}")
+    except Exception as e:
+        log.debug(f"FAO: error fetching {url}: {e}")
+    return None
+
+
+def _fetch_file(link_pattern: str, fallback_urls: list[str]) -> bytes:
+    """Fetch the first page link matching link_pattern, else try fallbacks."""
+    candidates = [u for u in _discover_links() if re.search(link_pattern, u)]
+    for url in candidates + fallback_urls:
+        content = _get(url)
+        if content is not None:
+            return content
+    raise RuntimeError("FAO: could not fetch data (page links and fallback URLs all failed)")
+
+
+def _recent_months(n: int = 3) -> list[date]:
+    today = date.today().replace(day=1)
+    out = []
+    for _ in range(n):
+        out.append(today)
+        today = (today - timedelta(days=1)).replace(day=1)
+    return out
+
+
+def _fetch_csv() -> bytes:
+    return _fetch_file(
+        r"/food_price_indices_data[^/]*\.csv",
+        [_LIB + "food_price_indices_data.csv"],
     )
 
 
-def _xlsx_url(dt: date) -> str:
-    ym = dt.strftime("%Y-%m")
-    return (
-        "https://www.fao.org/media/docs/worldfoodsituationlibraries/"
-        f"default-document-library/ffpi-data-{ym}.xlsx"
+def _fetch_xlsx() -> bytes:
+    return _fetch_file(
+        r"/ffpi-data-\d{4}-\d{2}\.xlsx",
+        [_LIB + f"ffpi-data-{d:%Y-%m}.xlsx" for d in _recent_months()],
     )
-
-
-def _try_months(url_fn, attempts: int = 3) -> bytes:
-    """Try url_fn(date) for current month, then step back one month at a time."""
-    today = date.today()
-    for i in range(attempts):
-        # step back by ~30 days per attempt
-        dt = today - timedelta(days=30 * i)
-        # normalise to first of month to avoid day-of-month edge cases
-        dt = dt.replace(day=1)
-        url = url_fn(dt)
-        try:
-            resp = requests.get(url, headers=_HEADERS, timeout=30)
-            if resp.status_code == 200:
-                log.info(f"FAO: fetched {url}")
-                return resp.content
-            log.debug(f"FAO: {resp.status_code} for {url}")
-        except Exception as e:
-            log.debug(f"FAO: error fetching {url}: {e}")
-    raise RuntimeError("FAO: could not fetch data after trying recent months")
 
 
 def _load_nominal() -> pd.DataFrame:
@@ -92,7 +129,7 @@ def _load_nominal() -> pd.DataFrame:
     if _nominal_cache is not None:
         return _nominal_cache
 
-    raw = _try_months(_csv_url)
+    raw = _fetch_csv()
     # First two rows are title/base-period notes; row 3 is headers
     df = pd.read_csv(io.BytesIO(raw), skiprows=2)
     df = df.rename(columns=lambda c: c.strip())
@@ -137,7 +174,7 @@ def _load_real() -> pd.DataFrame:
     if _real_cache is not None:
         return _real_cache
 
-    raw = _try_months(_xlsx_url)
+    raw = _fetch_xlsx()
     xl = pd.ExcelFile(io.BytesIO(raw))
 
     sheet = "Indices_Monthly_Real"

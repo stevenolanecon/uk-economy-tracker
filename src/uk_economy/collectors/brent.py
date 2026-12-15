@@ -15,12 +15,10 @@ import requests
 log = logging.getLogger(__name__)
 
 _URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DCOILBRENTEU"
-_HEADERS = {
-    "User-Agent": (
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-        "AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36"
-    )
-}
+# FRED hangs (no response → 90 s read timeout) for browser-style or custom
+# User-Agents (seen Dec 2026), but answers normally for the default
+# python-requests / curl UA. So send NO custom headers here.
+_HEADERS: dict[str, str] = {}
 
 
 def fetch() -> list[tuple[str, float]]:
