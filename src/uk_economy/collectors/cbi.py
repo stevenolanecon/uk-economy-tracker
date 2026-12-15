@@ -90,3 +90,79 @@ def estimate_next_release(last_date: str) -> str:
     """
     d = date.fromisoformat(last_date)
     return (d + timedelta(weeks=4)).isoformat()
+
+
+# ── Release detection without cbi.org.uk ────────────────────────────────────────
+# Since late 2026 cbi.org.uk sits behind a Cloudflare bot challenge, so
+# fetch_latest_its() above returns None for any automated client. Instead:
+#   1. expected_release_date(): ITS is published on a weekday between the
+#      19th and 23rd, most often a Thursday (2026: Fri 20 Mar, Thu 23 Apr,
+#      Thu 21 May, Tue 23 Jun, Tue 22 Sep, Thu 22 Oct, Thu 19 Nov). We use
+#      the Thursday falling in the 19th–25th as the estimate.
+#   2. its_news(): Google News RSS search for ITS coverage, which shows up on
+#      release day (e.g. Forex Factory / Fibre2Fashion on 19 Nov 2026).
+
+_NEWS_URL = (
+    "https://news.google.com/rss/search?"
+    "q=%22CBI%22+%22industrial+trends%22+when:14d&hl=en-GB&gl=GB&ceid=GB:en"
+)
+_NEWS_INCLUDE = ("manufactur", "factory", "industrial trends", "order book", "output")
+_NEWS_EXCLUDE = ("calendar", "forex today", "retail", "distributive", "services")
+
+
+def expected_release_date(year: int, month: int) -> date:
+    """Estimated ITS release date for a month: the Thursday in the 19th–25th."""
+    # December: assumed earlier (before Christmas) — UNVERIFIED, no Dec date seen yet.
+    first_day = 14 if month == 12 else 19
+    d = date(year, month, first_day)
+    return d + timedelta(days=(3 - d.weekday()) % 7)   # weekday 3 = Thursday
+
+
+def next_expected_release(today: date | None = None) -> date:
+    """Next estimated ITS release on or after today."""
+    today = today or date.today()
+    d = expected_release_date(today.year, today.month)
+    if d >= today:
+        return d
+    y, m = (today.year + 1, 1) if today.month == 12 else (today.year, today.month + 1)
+    return expected_release_date(y, m)
+
+
+def its_news(days: int = 14) -> list[dict] | None:
+    """
+    Recent news items about the CBI Industrial Trends Survey, newest first:
+    [{"date": "YYYY-MM-DD", "title": ..., "url": ..., "source": ...}].
+    Returns None if Google News can't be reached (so callers can fall back).
+    """
+    import html as _html
+    from email.utils import parsedate_to_datetime
+
+    try:
+        resp = requests.get(_NEWS_URL, timeout=20)
+        resp.raise_for_status()
+    except requests.RequestException as e:
+        log.warning(f"CBI news feed request failed: {e}")
+        return None
+
+    cutoff = date.today() - timedelta(days=days)
+    items = []
+    for block in re.findall(r"<item>(.*?)</item>", resp.text, re.S):
+        def tag(name: str) -> str:
+            m = re.search(rf"<{name}[^>]*>(.*?)</{name}>", block, re.S)
+            return _html.unescape(m.group(1)).strip() if m else ""
+        title = tag("title")
+        low = title.lower()
+        if "cbi" not in low and "industrial trends" not in low:
+            continue
+        if not any(k in low for k in _NEWS_INCLUDE) or any(k in low for k in _NEWS_EXCLUDE):
+            continue
+        try:
+            d = parsedate_to_datetime(tag("pubDate")).date()
+        except (TypeError, ValueError):
+            continue
+        if d < cutoff:
+            continue
+        items.append({"date": d.isoformat(), "title": title,
+                      "url": tag("link"), "source": tag("source")})
+    items.sort(key=lambda x: x["date"], reverse=True)
+    return items

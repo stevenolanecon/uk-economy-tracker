@@ -1,123 +1,66 @@
 """
-OECD Business Tendency Surveys collector (formerly MEI_BTS_COS, now DF_BTS).
+UK CBI Industrial Trends Survey balances (OECD Business Tendency Surveys),
+fetched from FRED's mirror of the OECD Main Economic Indicators.
 
-Fetches UK manufacturing survey data — export order books and business
-confidence — from the OECD Data Explorer SDMX API (sdmx.oecd.org). No API key required.
+Why FRED: the legacy OECD endpoint (stats.oecd.org MEI_BTS_COS) now redirects
+to the new OECD Data Explorer dataflow DSD_STES@DF_BTS, whose UK series stop
+at Dec 2021. FRED still carries the same OECD MEI series for the UK, current
+to within ~1-2 months (values verified identical for Jan–Apr 2026, Dec 2026).
 
-series_id format: "MEASURE:ACTIVITY", e.g. "XR:C" or "BCICP:C"
+series_id format (unchanged from the OECD version): "MEASURE:ACTIVITY",
+e.g. "XR:C" (export order books) or "BCICP:C" (business confidence).
 """
 
 from __future__ import annotations
 
+import io
 import logging
-from datetime import date
 
 import pandas as pd
 import requests
 
 log = logging.getLogger(__name__)
 
-# The legacy stats.oecd.org MEI_BTS_COS endpoint now redirects to the new
-# OECD Data Explorer API (dataflow DSD_STES@DF_BTS) and returns every
-# country, in a JSON shape with "structure" rather than "structures".
-# Query the new API directly, filtered to the UK and the wanted measures.
-# Dimension order (DSD_STES 4.0): REF_AREA.FREQ.MEASURE.UNIT_MEASURE.
-#   ACTIVITY.ADJUSTMENT.TRANSFORMATION.TIME_HORIZ.METHODOLOGY
-_URL = (
-    "https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES@DF_BTS,/"
-    "GBR.M.XR+BCICP..C....?startPeriod=1975-01&dimensionAtObservation=TIME_PERIOD"
-)
-_HEADERS = {
-    "User-Agent": "uk-economy-tracker/1.0 (python-requests)",
-    "Accept": "application/vnd.sdmx.data+json; charset=utf-8; version=1.0",
+# OECD MEASURE:ACTIVITY → FRED series id
+_FRED_IDS = {
+    "XR:C":    "BSXRLV02GBM086S",   # Manufacturing: export order books, UK
+    "BCICP:C": "BSCICP02GBM460S",   # Manufacturing: composite business confidence, UK
 }
 
-# Cache the raw response for the session so multiple series share one request
-_cache: dict | None = None
-
-
-def _get_data() -> dict:
-    global _cache
-    if _cache is not None:
-        return _cache
-    log.info("Fetching OECD DF_BTS data for GBR")
-    resp = requests.get(_URL, headers=_HEADERS, timeout=60)
-    resp.raise_for_status()
-    _cache = resp.json()
-    return _cache
-
-
-def _dim_values(dims: list[dict], dim_id: str) -> list[str]:
-    d = next((d for d in dims if d["id"] == dim_id), None)
-    if d is None:
-        raise ValueError(f"OECD BTS: dimension {dim_id} missing from response")
-    return [v["id"] for v in (d.get("values") or [])]
+_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={fred_id}"
+# FRED hangs for browser-style/custom User-Agents (see brent.py) — send none.
+_HEADERS: dict[str, str] = {}
 
 
 def fetch_oecd_bts(series_id: str) -> pd.DataFrame:
     """
-    Fetch a UK manufacturing BTS series from OECD.
-
-    series_id: "MEASURE:ACTIVITY" — e.g. "XR:C" for export order books,
-               "BCICP:C" for business confidence index.
+    Fetch a UK manufacturing business-tendency series.
 
     Returns DataFrame with columns [date, value] sorted ascending,
     one row per month (period-end date, last day of month).
     """
-    measure, activity = series_id.split(":")
-    data = _get_data()["data"]
+    fred_id = _FRED_IDS.get(series_id)
+    if fred_id is None:
+        raise ValueError(f"OECD BTS: no FRED mapping for '{series_id}'. Known: {list(_FRED_IDS)}")
 
-    # SDMX-JSON 1.0 uses "structure"; 2.0 uses "structures": [...]
-    structure = data.get("structure") or (data.get("structures") or [None])[0]
-    if not structure:
-        raise ValueError("OECD BTS: no structure in response")
-    ds = data["dataSets"][0]
+    resp = requests.get(_URL.format(fred_id=fred_id), headers=_HEADERS, timeout=90)
+    resp.raise_for_status()
 
-    series_dims = structure["dimensions"]["series"]
-    dim_ids     = [d["id"] for d in series_dims]
-    time_dim    = next(d for d in structure["dimensions"]["observation"] if d["id"] == "TIME_PERIOD")
-    periods     = [p["id"] for p in time_dim["values"]]
+    df = pd.read_csv(io.StringIO(resp.text), na_values=[".", ""])
+    if df.shape[1] != 2:
+        raise ValueError(f"OECD BTS: unexpected FRED CSV columns for {fred_id}: {list(df.columns)}")
+    df.columns = ["date", "value"]
+    df["date"] = pd.to_datetime(df["date"], errors="coerce")
+    df["value"] = pd.to_numeric(df["value"], errors="coerce")
+    df = df.dropna()
 
-    wanted = {"REF_AREA": "GBR", "FREQ": "M", "MEASURE": measure, "ACTIVITY": activity}
-    try:
-        wanted_idx = {dim_ids.index(k): _dim_values(series_dims, k).index(v)
-                      for k, v in wanted.items()}
-    except ValueError as e:
-        raise ValueError(f"OECD BTS: dimension value not found: {e}") from e
+    # FRED dates months by their first day; the tracker stores month-end dates.
+    df["date"] = df["date"] + pd.offsets.MonthEnd(0)
+    df = df.sort_values("date").reset_index(drop=True)
 
-    records = []
-    for key, s in ds.get("series", {}).items():
-        parts = [int(x) for x in key.split(":")]
-        if any(parts[pos] != idx for pos, idx in wanted_idx.items()):
-            continue
-        for obs_key, obs_val in s["observations"].items():
-            period = periods[int(obs_key)]   # e.g. "2026-02"
-            value  = obs_val[0]
-            if value is None:
-                continue
-            try:
-                yr, mo = int(period[:4]), int(period[5:7])
-                # Use last day of month as the observation date
-                if mo == 12:
-                    end = date(yr + 1, 1, 1)
-                else:
-                    end = date(yr, mo + 1, 1)
-                import datetime
-                end = end - datetime.timedelta(days=1)
-                records.append({"date": pd.Timestamp(end), "value": float(value)})
-            except (ValueError, IndexError):
-                continue
-        break  # stop at first matching series
+    if not df.empty and (pd.Timestamp.today() - df["date"].iloc[-1]).days > 180:
+        log.warning(f"OECD BTS: latest {series_id} ({fred_id}) observation is "
+                    f"{df['date'].iloc[-1]:%Y-%m} — source may have stopped updating")
 
-    if records:
-        latest = max(r["date"] for r in records)
-        if (pd.Timestamp.today() - latest).days > 180:
-            log.warning(f"OECD BTS: latest GBR {series_id} observation is {latest:%Y-%m} "
-                        "— OECD may have stopped receiving this series")
-
-    if not records:
-        log.warning(f"OECD BTS: no data found for GBR {series_id}")
-        return pd.DataFrame(columns=["date", "value"])
-
-    df = pd.DataFrame(records).sort_values("date").reset_index(drop=True)
-    return df
+    log.info(f"OECD BTS via FRED {fred_id}: {len(df)} obs to {df['date'].iloc[-1]:%Y-%m}")
+    return df[["date", "value"]]

@@ -587,9 +587,10 @@ BOE_SERIES: list[SeriesConfig] = [
 ]
 
 # ---------------------------------------------------------------------------
-# OECD series (MEI Business Tendency Surveys)
+# OECD series (MEI Business Tendency Surveys — CBI Industrial Trends)
 # ---------------------------------------------------------------------------
-# Via: https://stats.oecd.org/SDMX-JSON/data/MEI_BTS_COS/GBR..M/OECD
+# Fetched via FRED's mirror of OECD MEI (OECD's own new API stops at 2021 for
+# the UK): XR:C → BSXRLV02GBM086S, BCICP:C → BSCICP02GBM460S. See collectors/oecd.py.
 # series_id format: "MEASURE:ACTIVITY"
 
 OECD_SERIES: list[SeriesConfig] = [

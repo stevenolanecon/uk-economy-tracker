@@ -1021,7 +1021,7 @@ def _build_projections_html() -> str:
 
 def _build_schedule_html(con: sqlite3.Connection) -> str:
     """Build the upcoming releases & events schedule for the next ~6 weeks."""
-    from .collectors.cbi import estimate_next_release, fetch_latest_its
+    from .collectors.cbi import next_expected_release
     from .collectors.mpc import fetch_mpc_dates
     from .collectors.pmi import fetch_pmi_dates
     from .collectors.release_calendar import fetch_upcoming_dates
@@ -1083,17 +1083,12 @@ def _build_schedule_html(con: sqlite3.Connection) -> str:
         log.warning(f"Could not fetch PMI dates for schedule: {e}")
 
     # --- CBI Industrial Trends Survey ---
+    # cbi.org.uk blocks automated access, so use the estimated release date
+    # (see collectors/cbi.py) — marked "(est.)" since it's not an official date.
     try:
-        its = fetch_latest_its()
-        if its:
-            # Show the last known release if within window
-            for d in [its["date"], estimate_next_release(its["date"])]:
-                try:
-                    dt = date.fromisoformat(d)
-                except ValueError:
-                    continue
-                if today <= dt <= cutoff:
-                    events.append((d, "CBI Industrial Trends Survey", "cbi"))
+        nxt = next_expected_release(today)
+        if today <= nxt <= cutoff:
+            events.append((nxt.isoformat(), "CBI Industrial Trends Survey (est.)", "cbi"))
     except Exception as e:
         log.warning(f"Could not fetch CBI dates for schedule: {e}")
 
