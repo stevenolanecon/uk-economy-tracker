@@ -43,12 +43,13 @@ def load() -> dict:
         return {}
 
 
-def record(results) -> list[str]:
+def record(results, is_retry: bool = False) -> list[str]:
     """
     Update health from a list of pipeline RunResults. Returns the codes that
     have just reached FAILING_AFTER consecutive failures (newly broken).
     A run where every series failed is not recorded (almost always the Mac
-    being offline, not a collector problem).
+    being offline, not a collector problem). With is_retry=True (a same-run
+    retry of failed series), a failure doesn't count again; a success resets.
     """
     if not results:
         return []
@@ -62,7 +63,9 @@ def record(results) -> list[str]:
     for r in results:
         h = health.setdefault(r.code, {"consecutive_failures": 0})
         h["last_attempt"] = now
-        if r.error:
+        if r.error and is_retry:
+            h["last_error"] = str(r.error)[:300]
+        elif r.error:
             h["consecutive_failures"] = h.get("consecutive_failures", 0) + 1
             h["last_error"] = str(r.error)[:300]
             h.setdefault("failing_since", now)

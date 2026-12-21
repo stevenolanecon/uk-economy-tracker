@@ -13,11 +13,11 @@ e.g. "XR:C" (export order books) or "BCICP:C" (business confidence).
 
 from __future__ import annotations
 
-import io
 import logging
 
 import pandas as pd
-import requests
+
+from . import fred
 
 log = logging.getLogger(__name__)
 
@@ -26,11 +26,6 @@ _FRED_IDS = {
     "XR:C":    "BSXRLV02GBM086S",   # Manufacturing: export order books, UK
     "BCICP:C": "BSCICP02GBM460S",   # Manufacturing: composite business confidence, UK
 }
-
-_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={fred_id}"
-# FRED hangs for browser-style/custom User-Agents (see brent.py) — send none.
-_HEADERS: dict[str, str] = {}
-
 
 def fetch_oecd_bts(series_id: str) -> pd.DataFrame:
     """
@@ -43,16 +38,7 @@ def fetch_oecd_bts(series_id: str) -> pd.DataFrame:
     if fred_id is None:
         raise ValueError(f"OECD BTS: no FRED mapping for '{series_id}'. Known: {list(_FRED_IDS)}")
 
-    resp = requests.get(_URL.format(fred_id=fred_id), headers=_HEADERS, timeout=90)
-    resp.raise_for_status()
-
-    df = pd.read_csv(io.StringIO(resp.text), na_values=[".", ""])
-    if df.shape[1] != 2:
-        raise ValueError(f"OECD BTS: unexpected FRED CSV columns for {fred_id}: {list(df.columns)}")
-    df.columns = ["date", "value"]
-    df["date"] = pd.to_datetime(df["date"], errors="coerce")
-    df["value"] = pd.to_numeric(df["value"], errors="coerce")
-    df = df.dropna()
+    df = fred.fetch_series(fred_id)
 
     # FRED dates months by their first day; the tracker stores month-end dates.
     df["date"] = df["date"] + pd.offsets.MonthEnd(0)

@@ -109,7 +109,7 @@ def _call_claude(section: str, data: list[dict]) -> str:
     if not api_key:
         raise RuntimeError("ANTHROPIC_API_KEY environment variable not set")
 
-    client = anthropic.Anthropic(api_key=api_key)
+    client = anthropic.Anthropic(api_key=api_key, timeout=120, max_retries=2)
 
     # Format the data into a readable summary for the prompt
     lines = [f"Section: {section}", ""]
@@ -258,7 +258,7 @@ def _update_source_summary(key: str, force: bool = False) -> dict | None:
     log.info(f"{display_name}: new content, generating summary...")
     try:
         import anthropic
-        client = anthropic.Anthropic(api_key=api_key)
+        client = anthropic.Anthropic(api_key=api_key, timeout=120, max_retries=2)
         # Truncate to ~12k chars to stay well within token limits
         text_input = content["text"][:12000]
         response = client.messages.create(
@@ -398,7 +398,7 @@ def _update_single_speech(meta: dict, force: bool = False) -> dict | None:
     log.info(f"Speech: generating summary for: {meta['title'][:60]}")
     try:
         import anthropic
-        client = anthropic.Anthropic(api_key=api_key)
+        client = anthropic.Anthropic(api_key=api_key, timeout=120, max_retries=2)
         text_input = text[:12000]
         response = client.messages.create(
             model=MODEL,

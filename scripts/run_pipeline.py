@@ -16,6 +16,8 @@ Usage:
   python scripts/run_pipeline.py --scheduled
   #   - skips if a full run already succeeded since the latest 08:00/12:00 slot
   #   - waits up to 10 minutes for the network (the Mac may have just woken)
+  #   - retries any failed series once, after checking the network is back
+  #   - only marks the slot done if at most 25% of series failed
 
   # List available series
   python scripts/run_pipeline.py --list
@@ -33,13 +35,16 @@ ROOT = Path(__file__).parent.parent
 # Allow running from repo root
 sys.path.insert(0, str(ROOT / "src"))
 
-from uk_economy.pipeline import main
+from uk_economy import health
+from uk_economy.pipeline import generate_dashboard, main, print_summary, run
 from uk_economy.registry import REGISTRY
 
 SLOT_HOURS = (8, 12)                       # keep in sync with the launchd plist
 LAST_RUN_FILE = ROOT / "data" / "last_full_run.txt"
 NETWORK_WAIT_SECONDS = 600
 NETWORK_TEST_HOSTS = ("www.ons.gov.uk", "github.com")
+# A full run only counts as done (no catch-up needed) if at most this share failed.
+MAX_FAILED_SHARE = 0.25
 
 
 def _log(msg: str) -> None:
@@ -101,10 +106,36 @@ if scheduled:
         sys.exit(1)
 
 full_run = len(sys.argv) == 1
-main()
+results = main(notify=not scheduled)
 
-if full_run:
+if scheduled and full_run:
+    # The Mac may have slept or lost Wi-Fi part-way through. Retry every failed
+    # series once the network is back: several collectors report a network
+    # outage only as "No observations returned", so we can't reliably tell
+    # network failures from real ones by the message.
+    net_failed = [r.code for r in results if r.error]
+    if net_failed:
+        _log(f"{len(net_failed)} series failed — waiting for network, then retrying them once")
+        if _wait_for_network():
+            time.sleep(30)      # let DNS/Wi-Fi settle
+            retry = {r.code: r for r in run(net_failed, extras=False, notify=False, is_retry=True)}
+            results = [retry.get(r.code, r) for r in results]
+            _log(f"retry: {sum(1 for r in retry.values() if not r.error)} of {len(retry)} recovered")
+            print("\n(after retrying network failures)")
+            print_summary(results)
+            generate_dashboard()
+    # Alert once, on the final outcome
+    current = health.load()
+    newly_failing = [r.code for r in results if r.error
+                     and current.get(r.code, {}).get("consecutive_failures") == health.FAILING_AFTER]
+    health.notify_problems(results, newly_failing)
+
+n_failed = sum(1 for r in results if r.error)
+if full_run and results and n_failed / len(results) <= MAX_FAILED_SHARE:
     LAST_RUN_FILE.write_text(datetime.now().isoformat(timespec="seconds"))
+elif full_run:
+    _log(f"{n_failed} of {len(results)} series failed — not marking this slot as done "
+         "(the next trigger will try again)")
 
 # After a full run, publish the dashboard to GitHub Pages.
 # Partial runs (specific series codes) don't publish. Set PUBLISH_DASHBOARD=0 to skip.

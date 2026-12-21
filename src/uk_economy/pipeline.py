@@ -257,8 +257,14 @@ def _update_next_release_dates(session) -> None:
     session.commit()
 
 
-def run(codes: list[str] | None = None) -> list[RunResult]:
-    """Run the pipeline for all or specified series codes."""
+def run(codes: list[str] | None = None, extras: bool = True, notify: bool = True,
+        is_retry: bool = False) -> list[RunResult]:
+    """
+    Run the pipeline for all or specified series codes.
+    extras: also update the fuel snapshot, commentary, market notes and speeches.
+    notify: send a macOS alert for new repeated failures (callers that retry
+            can pass False and alert themselves once the retry is done).
+    """
     vintage = date.today().isoformat()
     session = get_session()
     seed_sources(session)
@@ -284,10 +290,14 @@ def run(codes: list[str] | None = None) -> list[RunResult]:
 
     # Track per-series fetch health and alert on new, repeated failures
     try:
-        newly_failing = health.record(results)
-        health.notify_problems(results, newly_failing)
+        newly_failing = health.record(results, is_retry=is_retry)
+        if notify:
+            health.notify_problems(results, newly_failing)
     except Exception as e:
         log.warning(f"Health tracking failed: {e}")
+
+    if not extras:
+        return results
 
     # Save per-station Fuel Finder snapshot for the scatter chart
     any_fuel = codes is None or any(c.startswith("fuel_") for c in (codes or []))
@@ -297,25 +307,22 @@ def run(codes: list[str] | None = None) -> list[RunResult]:
         except Exception as e:
             log.warning(f"Fuel Finder snapshot failed: {e}")
 
-    log.info("Updating commentary...")
-    update_commentary()
-    log.info("Updating market notes summaries...")
-    update_market_notes()
-    log.info("Updating BoE speech summaries...")
-    update_speech_summaries()
+    # AI summaries are extras: a failure here (API outage, or OneDrive briefly
+    # locking the database — "attempt to write a readonly database") must not
+    # crash the run before the dashboard is rebuilt and published.
+    for label, step in (("commentary", update_commentary),
+                        ("market notes summaries", update_market_notes),
+                        ("BoE speech summaries", update_speech_summaries)):
+        log.info(f"Updating {label}...")
+        try:
+            step()
+        except Exception as e:
+            log.error(f"{label.capitalize()} update failed: {type(e).__name__}: {e}")
 
     return results
 
 
-def main():
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s %(levelname)-7s %(message)s",
-        datefmt="%H:%M:%S",
-    )
-    codes = sys.argv[1:] or None
-    results = run(codes)
-
+def print_summary(results: list[RunResult]) -> None:
     print("\n--- Pipeline summary ---")
     ok = [r for r in results if not r.error]
     failed = [r for r in results if r.error]
@@ -326,12 +333,28 @@ def main():
             print(f"  {r.code}: {r.error}")
     print()
 
-    # Regenerate the HTML dashboard after every pipeline run
+
+def generate_dashboard() -> None:
     try:
         from .report import generate
         generate()
     except Exception as e:
         log.error(f"Dashboard generation failed: {e}")
+
+
+def main(codes: list[str] | None = None, notify: bool = True) -> list[RunResult]:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)-7s %(message)s",
+        datefmt="%H:%M:%S",
+    )
+    if codes is None:
+        codes = sys.argv[1:] or None
+    results = run(codes, notify=notify)
+    print_summary(results)
+    # Regenerate the HTML dashboard after every pipeline run
+    generate_dashboard()
+    return results
 
 
 if __name__ == "__main__":
